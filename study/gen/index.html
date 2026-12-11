@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>星空音乐 · Gen*深度考察</title>
+  <link rel="stylesheet" href="../../telescope/telescope.css?v=single-rim">
+  <link rel="stylesheet" href="../vela/study.css">
+  <link rel="stylesheet" href="../vela/interaction.css">
+  <link rel="stylesheet" href="gen.css">
+  <script defer src="../../telescope/star-map.js"></script>
+  <script defer src="gas-map.js"></script>
+  <script defer src="wave-sound.js"></script>
+  <script defer src="pressure-wave.js"></script>
+  <script defer src="study.js"></script>
+<link rel="stylesheet" href="../../telescope/review.css?v=p1-fast-20261211"><script defer src="../../telescope/review.js?v=credits-trimmed-20261211"></script>
+  <script defer src="../../telescope/study-link.js?v=study-exit-3"></script>
+</head>
+<body>
+  <div class="instrument-readout">视野倍率 1.00×</div>
+  <main class="telescope" aria-label="Gen*深度考察">
+    <canvas class="peripheral-sky" aria-hidden="true"></canvas>
+    <section class="layout study" aria-label="星空取景器">
+      <div class="map" aria-label="星空地图与取景范围">
+        <h1>星空地图</h1>
+        <canvas class="map-sky" role="img" aria-label="星空全景与 Gen* 取景范围"></canvas>
+      </div>
+      <canvas class="view" role="img" aria-label="取景框中的 Gen*，移动鼠标干扰压力波"></canvas>
+      <div class="discovery sample-entry">
+        <div>前方出现 Gen*</div>
+        <button class="enter-study" type="button" disabled>按 <kbd class="space">空格</kbd> 进入深度考察</button>
+      </div>
+      <div class="discovery study-message" hidden>
+        <div class="loading-line" aria-hidden="true"></div>
+        <span class="loading-status" role="status"></span>
+      </div>
+      <div class="playback frequency" hidden>
+        <div class="seek frequency-track" role="meter" aria-label="压力波声音频率"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+      </div>
+      <p class="audio-unavailable" role="status" hidden>声音暂时无法开启</p>
+      <ul class="controls" aria-label="返回提示" hidden>
+        <li><button class="exit-study" type="button"><kbd class="esc">Esc</kbd><span>返回</span></button></li>
+      </ul>
+      <article class="knowledge" aria-labelledby="body-name" hidden>
+        <canvas class="card-surface" aria-hidden="true"></canvas>
+        <div class="card-sections">
+          <header class="card-identity">
+            <h2 id="body-name">Gen*</h2>
+            <p class="distance">距离　/</p>
+          </header>
+          <section class="card-copy card-copy--keep-heading-space">
+            <p>恭喜你发现了 Gen*！</p><p>Gen* 是由 Song of Stars 团队创作的虚构交互天体，用于演示波动变化与声音变化之间的关系。真实天文案例中的压力波声音化（Pressure-wave Sonification）会从观测数据中提取波动信号，并转换到人耳可听的频率范围；这里通过程序生成的波纹与声音进行互动演示。</p></section>
+          <section class="card-copy card-copy--keep-heading-space">
+            <p>请移动鼠标扰动波纹，观察并聆听 Gen* 的变化。</p></section>
+          <footer class="references" aria-labelledby="references-heading">
+            <h3 id="references-heading">References &amp; Credits</h3>
+            <ul>
+              <li>原理参考：Chandra X-ray Observatory，Perseus Cluster Sonification。</li>
+              <li>视觉创作、交互设计与实现：Song of Stars。</li>
+            </ul>
+          </footer>
+        </div>
+      </article>
+      <p class="load-status" role="status">正在载入星空</p>
+    </section>
+  </main>
+  <iframe class="scene-source" title="星空渲染源" aria-hidden="true" tabindex="-1"
+    inert src="scene.html"></iframe>
+</body>
+</html>

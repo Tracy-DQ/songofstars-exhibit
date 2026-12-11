@@ -1,0 +1,1177 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<base href="../../">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星空音乐 · Gen 预览</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #080a10; color: #e9edf7; }
+  body { margin: 0; }
+  main { width: min(1120px, calc(100% - 32px)); margin: 24px auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  button { font: inherit; font-size: 13px; color: inherit; background: #171d2a; border: 1px solid #404b62; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  output { margin-right: 8px; font-size: 13px; color: #a7afc1; }
+  .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .sound-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; font-size: 13px; }
+  .sound-controls label { display: inline-flex; align-items: center; gap: 4px; }
+  #play { min-width: 70px; background: #c5d6fb; color: #101b30; border-color: #c5d6fb; }
+  .sound-detail { color: #a7afc1; }
+  .hint { color: #a7afc1; font-size: 13px; margin: 10px 0 0; }
+  canvas { display: block; width: 100%; height: auto; background: #03050b; touch-action: none; cursor: grab; }
+  canvas.dragging { cursor: grabbing; }
+  button:focus-visible, canvas:focus-visible { outline: 2px solid #afc8ff; outline-offset: 4px; }
+</style>
+<main>
+  <header>
+    <h1>星空音乐</h1>
+    <div class="controls">
+      <output id="status">1.00×</output>
+      <button id="zoom-out" type="button" aria-label="缩小" disabled>−</button>
+      <button id="zoom-in" type="button" aria-label="放大" disabled>＋</button>
+      <button id="home" type="button" disabled>回到初始视野</button>
+      <button id="motion" type="button" disabled>暂停动效</button>
+    </div>
+  </header>
+  <div class="sound-controls">
+    <button id="play" type="button" disabled>开始</button>
+    <label><input id="dust-sound" type="checkbox" checked disabled> 尘埃声景</label>
+    <label><input id="observations-sound" type="checkbox" checked disabled> 观测原声</label>
+    <span class="sound-detail">每轮 12 秒</span>
+    <span class="sound-detail" id="sound-status" role="status"></span>
+    <span class="sound-detail" id="recording-status"></span>
+  </div>
+  <canvas id="sky" width="1450" height="1084" aria-label="长曝光星空。包含船帆座脉冲星、英仙座星系团和生成天体。" aria-describedby="controls-hint" tabindex="0"></canvas>
+  <p class="hint" id="controls-hint">左右拖星改变发声时机，上下拖星改变音高。滚轮或双指缩放，拖动空白处平移。</p>
+  <p class="hint">观测数据声音化 <a href="https://www.chandra.si.edu/sound/vela.html">船帆座脉冲星（Composite／X 射线与可见光）</a> · <a href="https://www.chandra.harvard.edu/photo/2022/sonify5/animations.html">英仙座星系团</a>（NASA／CXC／SAO、K. Arcand、SYSTEM Sounds：M. Russo、A. Santaguida）</p>
+  <p class="hint"><a href="https://www.chandra.si.edu/photo/2024/ar/more.html">船帆座合成观测图（X 射线与可见光）</a>（X 射线 NASA／CXC／SAO；可见光 NASA／ESA／STScI；图像处理 J. Schmidt、K. Arcand）</p>
+</main>
+<script src="./space-visuals/viewport.js"></script>
+<script src="./space-visuals/instruments.js?v=creative-audio-2"></script>
+<script src="./space-visuals/transport.js"></script>
+<script src="./space-visuals/body-alpha.js"></script>
+<script src="./space-visuals/scan-light.js"></script>
+<script src="./space-visuals/gen-contour.js"></script>
+<script>
+const canvas = document.querySelector('#sky');
+let ctx = canvas.getContext('2d');
+const width = canvas.width;
+const height = canvas.height;
+const motionButton = document.querySelector('#motion');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const tau = 2 * Math.PI;
+const dustSamples = new WeakMap();
+
+function hash(text) {
+  let value = 2166136261;
+  for (const character of text) value = Math.imul(value ^ character.charCodeAt(0), 16777619);
+  return value >>> 0;
+}
+
+function random(seed) {
+  return () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
+  };
+}
+
+const large = [[.195,.14],[.205,.429],[.48,.39],[.815,.413],[.139,.80],[.22,.744],[.282,.896],[.925,.722],[.879,.904]];
+const medium = [[.10,.264],[.279,.133],[.38,.311],[.43,.492],[.311,.598],[.087,.607],[.372,.818],[.491,.192],[.512,.433],[.61,.391],[.635,.439],[.65,.188],[.67,.269],[.714,.383],[.765,.208],[.755,.137],[.849,.092],[.905,.351],[.899,.527],[.586,.736],[.72,.806],[.764,.927]];
+const extraLarge = [[.063,.105],[.366,.065],[.583,.13],[.941,.204],[.123,.456],[.555,.561],[.704,.656],[.427,.879],[.938,.554]];
+const extraMedium = [[.14,.063],[.242,.222],[.31,.052],[.35,.215],[.445,.11],[.548,.234],[.627,.062],[.715,.113],[.797,.158],[.959,.128],[.954,.308],[.939,.433],[.859,.618],[.793,.562],[.69,.519],[.618,.593],[.521,.659],[.48,.776],[.633,.879],[.08,.894],[.054,.734],[.224,.635]];
+const timbres = ['钟声', '拨弦', '合成音'];
+function makeStars(groups, offset = 0) {
+  return groups.flatMap(([points, size, firstId]) =>
+    points.map((point, i) => ({point, size, id: `${size}-${firstId + i}`, home: true,
+      depth: size === 'large' ? .12 + (i % 4) * .08 : .33 + (i % 7) * .085})))
+    .sort((a, b) => a.point[0] - b.point[0])
+    .map((star, i) => ({...star, timbre: timbres[(i + offset) % timbres.length]}));
+}
+const stars = expandObservationStars([
+  ...makeStars([[large,'large',1],[medium,'medium',1]]),
+  ...makeStars([[extraLarge,'large',large.length + 1],[extraMedium,'medium',medium.length + 1]], 1),
+], width, height);
+
+function glow(x, y, radius, rgb, strength, inner = .18) {
+  const light = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  light.addColorStop(0, `rgba(${rgb},${strength})`);
+  light.addColorStop(inner, `rgba(${rgb},${strength * .45})`);
+  light.addColorStop(.58, `rgba(${rgb},${strength * .095})`);
+  light.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = light;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+}
+
+function noiseGrid(columns, rows, seed) {
+  const next = random(seed);
+  const values = Float32Array.from({length: (columns + 1) * (rows + 1)}, next);
+  return (x, y) => {
+    const gx = x * columns;
+    const gy = y * rows;
+    const col = Math.floor(gx);
+    const row = Math.floor(gy);
+    const ease = t => t * t * (3 - 2 * t);
+    const u = ease(gx - col);
+    const v = ease(gy - row);
+    const offset = row * (columns + 1) + col;
+    const top = values[offset] * (1 - u) + values[offset + 1] * u;
+    const bottom = values[offset + columns + 1] * (1 - u) + values[offset + columns + 2] * u;
+    return top * (1 - v) + bottom * v;
+  };
+}
+
+const dust = [
+  [.18,.47,.24,.072,-.3,[107,31,54]], [.58,.37,.25,.09,.69,[53,45,105]],
+  [.51,.25,.14,.044,-.9,[95,22,48]], [.67,.68,.27,.07,-.75,[91,31,57]],
+  [.49,.77,.25,.055,-.95,[55,55,98]], [.36,.68,.21,.045,.62,[44,49,89]],
+  [.76,.37,.16,.13,-.45,[61,28,91]], [.74,.57,.16,.028,-.75,[123,30,56]],
+  [.47,.83,.14,.05,-.67,[84,29,48]],
+].map(([x,y,sx,sy,angle,color]) => ({x,y,sx,sy,cos:Math.cos(angle),sin:Math.sin(angle),color}));
+
+function dustTexture(phase) {
+  const texture = document.createElement('canvas');
+  texture.width = 725;
+  texture.height = 542;
+  const surface = texture.getContext('2d');
+  const pixels = surface.createImageData(texture.width, texture.height);
+  const broad = noiseGrid(11, 9, 9217);
+  const mid = noiseGrid(30, 23, 16129);
+  const fine = noiseGrid(95, 71, 128933);
+  const grain = random(717321);
+  const travel = Math.sin(phase);
+  const bend = 1 - Math.cos(phase);
+  const shapes = dust.map((cloud, i) => {
+    // Stagger expansion and contraction across neighboring wisps.
+    const offset = i * 2.4;
+    return {
+      ...cloud,
+      i,
+      length: 1 + .17 * (travel * Math.cos(offset + .8) + bend * Math.sin(offset + .8)),
+      breadth: 1 + .29 * (travel * Math.cos(offset) + bend * Math.sin(offset)),
+      taper: .24 * (travel * Math.cos(offset + .6) - bend * Math.sin(offset + .6)),
+    };
+  });
+  const sample = (noise, x, y) => noise(Math.max(0, Math.min(.99999, x)), Math.max(0, Math.min(.99999, y)));
+  for (let row = 0; row < texture.height; row++) {
+    for (let column = 0; column < texture.width; column++) {
+      const x = column / texture.width;
+      const y = row / texture.height;
+      const offset = (row * texture.width + column) * 4;
+      const broadValue = broad(x,y);
+      // Move the internal texture across the mostly anchored cloud envelope.
+      const flowX = travel * .034 * Math.sin(y * 14 + x * 8) + bend * .022 * Math.cos(y * 17);
+      const flowY = travel * .025 * Math.cos(x * 14 - y * 6) + bend * .017 * Math.sin(x * 21);
+      const midValue = sample(mid, x + flowX, y + flowY);
+      const fineValue = sample(fine, x + flowX, y + flowY);
+      const textureValue = .50 * broadValue + .31 * midValue + .19 * fineValue;
+      const grainValue = grain() * 2.4;
+      const rgb = [3 + grainValue, 5 + grainValue, 10 + grainValue];
+      for (const cloud of shapes) {
+        const {i} = cloud;
+        const dx = x - cloud.x;
+        const dy = y - cloud.y;
+        const along = (dx * cloud.cos + dy * cloud.sin) / cloud.sx;
+        const localBreadth = Math.max(.52, cloud.breadth + cloud.taper * Math.sin(along * 2.8));
+        const across = (dy * cloud.cos - dx * cloud.sin + (broadValue - .5) * .12) / (cloud.sy * localBreadth);
+        // The ridgeline stays anchored. Off-axis wisps curl in opposite directions.
+        const curl = (.62 * travel * Math.sin(along * 3.9 + i * 1.38) +
+          .36 * bend * Math.cos(along * 3.3 + i)) * Math.min(1, Math.abs(across) + .14);
+        const drift = .23 * bend * Math.sin(across * 2.7 + i);
+        const mottling = .17 * Math.sin(phase + along * 4 + i * .7) * bend * (midValue - fineValue);
+        const u = along / cloud.length + drift;
+        const v = across + curl;
+        const density = Math.exp(-2 * u * u - 2 * v * v) *
+          Math.max(0, textureValue + mottling - .21) ** 1.45 * 2.6;
+        for (let channel = 0; channel < 3; channel++) rgb[channel] += cloud.color[channel] * density;
+      }
+      pixels.data.set([...rgb, 255], offset);
+    }
+  }
+  surface.putImageData(pixels, 0, 0);
+  dustSamples.set(texture,pixels.data);
+  return texture;
+}
+
+function paintDistantStars(count, region, foregroundExclusion) {
+  const next = random({field: 839112, outskirts: 621523, foreground: 87324}[region]);
+  const colors = ['228,235,255', '255,222,205', '184,210,255', '239,210,222'];
+  let painted = 0;
+  while (painted < count) {
+    const angle = next() * 2 * Math.PI;
+    const sample = next() ** 1.65;
+    const spread = region === 'outskirts' ? .64 + sample * .36 : sample;
+    const x = (region === 'field' ? next() : .748 + Math.cos(angle) * spread * .17) * width;
+    const y = (region === 'field' ? next() : .334 + Math.sin(angle) * spread * .23) * height;
+    const bright = next();
+    const radius = .33 + bright ** 5 * 1.65;
+    const color = colors[Math.floor(next() * colors.length)];
+    if (foregroundExclusion &&
+        Math.abs(x - foregroundExclusion.x) < foregroundExclusion.halfWidth + radius * 5 &&
+        Math.abs(y - foregroundExclusion.y) < foregroundExclusion.halfHeight + radius * 5) continue;
+    if (bright > .96) glow(x, y, radius * 5, color, .24);
+    ctx.fillStyle = `rgba(${color},${.12 + bright ** 2 * .68})`;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    painted++;
+  }
+  return painted;
+}
+
+function diffraction(x, y, angle, length, rgb, strength) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(angle);
+  const ray = ctx.createLinearGradient(-length,0,length,0);
+  ray.addColorStop(0, `rgba(${rgb},0)`);
+  ray.addColorStop(.39, `rgba(${rgb},${strength * .26})`);
+  ray.addColorStop(.5, `rgba(${rgb},${strength})`);
+  ray.addColorStop(.61, `rgba(${rgb},${strength * .26})`);
+  ray.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = ray;
+  ctx.beginPath();
+  ctx.moveTo(-length,0);
+  ctx.lineTo(0,-1.2);
+  ctx.lineTo(length,0);
+  ctx.lineTo(0,1.2);
+  ctx.fill();
+  ctx.restore();
+}
+
+const palette = ['201,222,255','135,190,253','235,226,255','255,229,203','255,181,125'];
+const starMagnification = {
+  'large-2': 1.5, 'large-5': 1.5, 'large-12': 1.5, 'large-16': 1.5,
+  'medium-4': 1.75, 'medium-36': 1.75, 'medium-39': 1.75,
+};
+function paintStar({point,id,size}, shimmer = 0, projectedSize = 1) {
+  const [x,y] = [point[0] * width, point[1] * height];
+  const next = random(hash(id));
+  const rgb = palette[Math.floor(next() * palette.length)];
+  const isLarge = size === 'large';
+  const radius = (isLarge ? 29 : 15) * (.77 + next() * .47);
+  const angle = (next() - .5) * .24;
+  const scale = (starMagnification[id] ?? 1) * projectedSize;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+  const halo = 1 + shimmer;
+  const reach = 1 + shimmer * .9;
+  const rayLength = radius * (1 + shimmer * 1.15);
+  glow(0,0,radius * 2 * reach,rgb,(isLarge ? .29 : .19) * halo,.28);
+  glow(0,0,radius * reach,rgb,Math.min(.97, (isLarge ? .86 : .72) * halo),.22);
+  diffraction(0,0,angle,rayLength * (isLarge ? 2.85 : 1.9),rgb,Math.min(.95, .86 * halo));
+  diffraction(0,0,angle + Math.PI / 2,rayLength * (isLarge ? 2.28 : 1.55),rgb,Math.min(.95, .78 * halo));
+  if (next() > .61) {
+    diffraction(0,0,angle + Math.PI / 4,rayLength * 1.4,rgb,.55 * halo);
+    diffraction(0,0,angle - Math.PI / 4,rayLength * 1.35,rgb,.55 * halo);
+  }
+  glow(0,0,radius * .53 * (1 + shimmer * .42),'255,249,245',1,.42);
+  ctx.fillStyle = '#fffdf9';
+  ctx.beginPath();
+  ctx.arc(0,0,radius * .126,0,Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function assignShimmer() {
+  const placed = [];
+  const byBrightness = [...stars].sort((a,b) =>
+    (b.size === 'large') - (a.size === 'large') || hash(a.id) - hash(b.id));
+  const slots = 8;
+  for (const star of byBrightness) {
+    const next = random(hash(`shimmer:${star.id}`));
+    const blocked = new Set(placed.filter(neighbor => Math.hypot(
+      (neighbor.point[0] - star.point[0]) * width,
+      (neighbor.point[1] - star.point[1]) * height) < 165).map(neighbor => neighbor.slot));
+    const first = Math.floor(next() * slots);
+    const choices = Array.from({length: slots}, (_, i) => (first + i) % slots);
+    const slot = choices.find(value => !blocked.has(value)) ?? first;
+    const phase = next() * tau;
+    const speed = .65 + next() * .48;
+    const amplitude = .34 + next() * .23;
+    placed.push(Object.assign(star, {slot, phase, speed, amplitude}));
+  }
+}
+
+function shimmerFor(star, seconds) {
+  const ramp = Math.min(1, seconds / 1.1);
+  const drift = .17 * Math.sin(seconds * .54 * star.speed + star.phase);
+  const phase = tau * (seconds - star.slot * .91 + drift) / 7.28;
+  const accent = Math.max(0, Math.cos(phase)) ** 10;
+  const ripple = .23 * Math.sin(seconds * 1.72 * star.speed + star.phase) +
+    .10 * Math.sin(seconds * 2.37 * star.speed + star.phase * 1.7);
+  return ramp * star.amplitude * (accent * .8 + ripple - .2);
+}
+
+function paintScenery(paint) {
+  const target = document.createElement('canvas');
+  target.width = width;
+  target.height = height;
+  const previous = ctx;
+  ctx = target.getContext('2d');
+  try { paint(); } finally { ctx = previous; }
+  return target;
+}
+
+async function render() {
+  const bodies = [
+    {id: 'vela', label: '船帆座脉冲星', x: .238, y: .507, fraction: .32, color: '93,101,246', depth: .38,
+      imageFile: 'vela-composite.jpg', glowStrength: .25},
+    {id: 'perseus', label: '英仙座星系团', ...perseus, fraction: .205 * .75, color: '202,73,252'},
+  ];
+  const [images, genImage] = await Promise.all([
+    Promise.all(bodies.map(({id,imageFile}) => loadBodyImage(imageFile ?? `${id}.webp`))),
+    loadBodyImage('gen.webp'),
+  ]);
+  images[0] = prepareVelaImage(images[0]);
+  const gen = {
+    id: 'gen', label: 'Gen*', x: .739, y: .692, fraction: .205 * 2 / 3 * 1.30 ** 2,
+    depth: bodies[0].depth + (perseus.depth - bodies[0].depth) * 2 / 3,
+  };
+  async function loadBodyImage(file) {
+    const image = new Image();
+    image.src = `./observations/${file}`;
+    await image.decode();
+    return image;
+  }
+  const labeledBodies = [...bodies.map((body,i) => [body,images[i]]), [gen,genImage]];
+  const dustFrames = 6;
+  const secondsPerDustFrame = 6;
+  const textures = [dustTexture(0)];
+  const fadeDust = new WeakMap();
+  const tiles = new Map();
+  const zoomIn = document.querySelector('#zoom-in');
+  const zoomOut = document.querySelector('#zoom-out');
+  const home = document.querySelector('#home');
+  const status = document.querySelector('#status');
+  const play = document.querySelector('#play');
+  const dustSound = document.querySelector('#dust-sound');
+  const observationsSound = document.querySelector('#observations-sound');
+  const soundStatus = document.querySelector('#sound-status');
+  const recordingStatus = document.querySelector('#recording-status');
+
+  function prepareVelaImage(image) {
+    const surface = document.createElement('canvas');
+    surface.width = image.naturalWidth;
+    surface.height = image.naturalHeight;
+    const paint = surface.getContext('2d');
+    const w = surface.width;
+    const h = surface.height;
+    paint.drawImage(image,0,0);
+    paint.globalCompositeOperation = 'destination-in';
+    for (const [extent, across] of [[w,true],[h,false]]) {
+      const fade = paint.createLinearGradient(0,0,across ? extent : 0,across ? 0 : extent);
+      for (const [at,opacity] of [[0,0],[.12,1],[.88,1],[1,0]]) {
+        fade.addColorStop(at,`rgba(0,0,0,${opacity})`);
+      }
+      paint.fillStyle = fade;
+      paint.fillRect(0,0,w,h);
+    }
+    // Keep the emitted color while making the photograph's dark sky transparent.
+    const photo = paint.getImageData(0,0,w,h);
+    for (let i=0;i<photo.data.length;i+=4) {
+      const peak = Math.max(photo.data[i],photo.data[i+1],photo.data[i+2]);
+      const coverage = unit((peak - 5) / 110,0,1);
+      if (coverage === 0) {
+        photo.data[i+3] = 0;
+        continue;
+      }
+      const gain = Math.min(1 / coverage,255 / peak);
+      for (let channel=0;channel<3;channel++) photo.data[i+channel] *= gain;
+      photo.data[i+3] *= coverage;
+    }
+    paint.putImageData(photo,0,0);
+
+    const mask = document.createElement('canvas');
+    mask.width = 144;
+    mask.height = Math.round(mask.width * h / w);
+    const sample = mask.getContext('2d');
+    sample.drawImage(surface,0,0,mask.width,mask.height);
+    const pixels = sample.getImageData(0,0,mask.width,mask.height).data;
+    const alpha = new Uint8Array(mask.width * mask.height);
+    for (let i=0;i<alpha.length;i++) {
+      const offset = i*4;
+      const peak = Math.max(pixels[offset],pixels[offset+1],pixels[offset+2]);
+      const emitted = peak * pixels[offset+3] / 255;
+      alpha[i] = Math.round(255 * unit((emitted-13)/102,0,1));
+    }
+    const columns = Array.from({length:mask.width},(_,x) => {
+      const spans = [];
+      let start = -1;
+      for (let y=0;y<=mask.height;y++) {
+        const lit = y < mask.height && alpha[y*mask.width+x] >= 55;
+        if (lit && start < 0) start = y;
+        if (!lit && start >= 0) {
+          if (y-start >= 2) spans.push([start,y]);
+          start = -1;
+        }
+      }
+      return spans;
+    });
+    silhouetteMasks.vela = {width:mask.width,height:mask.height,alpha};
+    bodyLabelContours.vela = {rows:mask.height,columns};
+    return surface;
+  }
+
+  function bodyBounds({x,y,fraction,depth}, image) {
+    const [px,py] = project(x,y,depth);
+    const w = fraction * width * layerScale(depth);
+    return {x:px * width,y:py * height,halfWidth:w / 2,halfHeight:w * image.height / image.width / 2};
+  }
+
+  function drawBodies() {
+    const {x,y,halfWidth,halfHeight} = bodyBounds(gen,genImage);
+    ctx.save();
+    const haloX = x + (.361 * 2 - 1) * halfWidth;
+    const haloY = y + (.665 * 2 - 1) * halfHeight;
+    const haloRadius = halfWidth * .54;
+    const halo = ctx.createRadialGradient(haloX,haloY,0,haloX,haloY,haloRadius);
+    for (const [offset,alpha] of [[0,.37],[.24,.29],[.46,.17],[.68,.072],[.84,.022],[1,0]]) {
+      halo.addColorStop(offset,`rgba(246,128,56,${alpha})`);
+    }
+    ctx.fillStyle = halo;
+    ctx.fillRect(haloX - haloRadius,haloY - haloRadius,haloRadius * 2,haloRadius * 2);
+    const faintStars = [
+      [-.93,-.62],[-.77,.52],[-.68,-.08],[-.52,.83],[-.41,-.49],[-.31,.27],
+      [-.08,-.73],[.11,.55],[.23,-.19],[.32,.82],[.45,-.75],[.56,.25],
+      [.67,-.39],[.75,.65],[.9,-.04],[1.04,-.56],
+    ];
+    faintStars.forEach(([dx,dy],i) => {
+      ctx.fillStyle = i % 4 === 0 ? 'rgba(177,195,244,.39)' : 'rgba(227,230,252,.38)';
+      ctx.beginPath();
+      ctx.arc(x + dx * halfWidth,y + dy * halfHeight,.54 + (i % 5) * .17,0,Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+    ctx.drawImage(genImage,x - halfWidth,y - halfHeight,halfWidth * 2,halfHeight * 2);
+    return bodies.map((body,i) => {
+      const bounds = bodyBounds(body,images[i]);
+      const {x,y,halfWidth:w,halfHeight:h} = bounds;
+      glow(x,y,w * 1.56,body.color,body.glowStrength ?? .43,.3);
+      ctx.save();
+      if (body.id === 'vela') ctx.globalCompositeOperation = 'screen';
+      ctx.drawImage(images[i],x - w,y - h,w * 2,h * 2);
+      ctx.restore();
+      return bounds;
+    });
+  }
+
+  function drawBodyLabels(scanX) {
+    const hits = [];
+    for (const [body,image] of labeledBodies) {
+      const {x,y,halfWidth,halfHeight} = bodyBounds(body,image);
+      const u = (scanX - x + halfWidth) / (2 * halfWidth);
+      if (u < 0 || u >= 1) continue;
+      const {columns,rows} = bodyLabelContours[body.id];
+      const top = y - halfHeight;
+      const rowHeight = 2 * halfHeight / rows;
+      const span = columns[Math.floor(u * columns.length)].find(([first,last]) =>
+        top + last * rowHeight > 0 && top + first * rowHeight < height);
+      if (span) hits.push({label:body.label, y:top + span[0] * rowHeight - 8});
+    }
+    if (!hits.length) return;
+    hits.sort((a,b) => a.y - b.y);
+    ctx.save();
+    ctx.font = '600 19px system-ui, sans-serif';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#080a10';
+    ctx.fillStyle = '#f2f5ff';
+    let previousY = 0;
+    hits.forEach(({label,y},i) => {
+      const textWidth = ctx.measureText(label).width;
+      const labelX = scanX + 9 + textWidth < width - 8 ? scanX + 9 : Math.max(8,scanX - 9 - textWidth);
+      const labelY = unit(y,previousY + 24,height - 12 - (hits.length - 1 - i) * 24);
+      ctx.strokeText(label,labelX,labelY);
+      ctx.fillText(label,labelX,labelY);
+      previousY = labelY;
+    });
+    ctx.restore();
+  }
+
+  const background = paintScenery(() => paintDistantStars(10600,'field'));
+  const outskirts = paintScenery(() => paintDistantStars(380,'outskirts'));
+  const foreground = paintScenery(() => {
+    const image = images[0];
+    const body = bodies[0];
+    const halfWidth = body.fraction * width / 2;
+    ctx.globalAlpha = .65;
+    paintDistantStars(1320,'foreground', {x: body.x * width, y: body.y * height,
+      halfWidth, halfHeight: halfWidth * image.height / image.width});
+  });
+  let foregroundBuffer;
+  const scenery = paintScenery(() => {
+    paintDistantStars(10600,'field');
+    paintDistantStars(380,'outskirts');
+    const [velaBounds] = drawBodies();
+    ctx.globalAlpha = .65;
+    paintDistantStars(1320,'foreground',velaBounds);
+  });
+  const baseline = paintScenery(() => {
+    ctx.drawImage(textures[0],0,0,width,height);
+    paintDistantStars(10600,'field');
+    paintDistantStars(380,'outskirts');
+    const [velaBounds] = drawBodies();
+    ctx.globalAlpha = .65;
+    paintDistantStars(1320,'foreground',velaBounds);
+    ctx.globalAlpha = 1;
+    stars.forEach(star => paintStar(star));
+  });
+  assignShimmer();
+  const viewport = makeViewport(stars, width, height, observationStarDensity);
+  const scanLight = new ScanLight(height);
+  const visible = new Map();
+  const starFadeTime = 325;
+  const pressed = new Map();
+  let foregroundPenalty = () => 0;
+  const blockedByVela = (star,point) => foregroundPenalty(star,point) === Infinity;
+  let target = [];
+  let held;
+  let pinch;
+  let safariPinch;
+  let request = 0;
+  let lastFrame = -Infinity;
+  let startedAt = performance.now();
+  let animated = !reducedMotion.matches;
+  let cameraDirty = true;
+  let paintDirty = true;
+  const transport = new ScanTransport({
+    observationIds: bodies.map(({id}) => id),
+    sampleDust,
+    redraw: () => redraw(false),
+    setStatus(state, failedIds = []) {
+      if (state === 'observations-error') {
+        const names = bodies.filter(({id}) => failedIds.includes(id)).map(({label}) => label);
+        soundStatus.textContent = names.length ? `${names.join('、')}原声载入失败，可重新勾选重试` : '';
+        return;
+      }
+      play.textContent = state === 'playing' ? '暂停' : state === 'paused' ? '继续' : '开始';
+      soundStatus.textContent = state === 'error' ? '音频启动失败，请重试' : '';
+    },
+  });
+
+  function drawLayer(texture, depth, worldX = 0, worldY = 0) {
+    const scale = layerScale(depth);
+    const [x,y] = project(worldX,worldY,depth);
+    ctx.drawImage(texture,x * width,y * height,width * scale,height * scale);
+  }
+
+  function drawPerseusForeground(bounds, focus = 0) {
+    const fade = Math.max(perseusForegroundFade(),.94 * focus);
+    if (fade === 0) {
+      drawLayer(foreground,.60);
+      return;
+    }
+    foregroundBuffer ??= paintScenery(() => {});
+    const surface = foregroundBuffer.getContext('2d');
+    const output = ctx;
+    ctx = surface;
+    try {
+      surface.clearRect(0,0,width,height);
+      drawLayer(foreground,.60);
+    } finally {
+      ctx = output;
+    }
+    surface.save();
+    surface.globalCompositeOperation = 'destination-out';
+    surface.translate(bounds.x,bounds.y);
+    surface.scale(bounds.halfWidth * .94,bounds.halfHeight * .94);
+    const mask = surface.createRadialGradient(0,0,.23,0,0,1);
+    mask.addColorStop(0,`rgba(0,0,0,${fade})`);
+    mask.addColorStop(.48,`rgba(0,0,0,${fade * .68})`);
+    mask.addColorStop(1,'rgba(0,0,0,0)');
+    surface.fillStyle = mask;
+    surface.fillRect(-1,-1,2,2);
+    surface.restore();
+    ctx.drawImage(foregroundBuffer,0,0);
+  }
+
+  function dustForView(texture) {
+    if (isHome()) return texture;
+    if (!fadeDust.has(texture)) {
+      fadeDust.set(texture, paintScenery(() => {
+        ctx.drawImage(texture,0,0,width,height);
+        ctx.globalCompositeOperation = 'destination-in';
+        for (const [x,y] of [[width,0],[0,height]]) {
+          const mask = ctx.createLinearGradient(0,0,x,y);
+          for (const [at, alpha] of [[0,0],[.105,1],[.895,1],[1,0]]) {
+            mask.addColorStop(at, `rgba(0,0,0,${alpha})`);
+          }
+          ctx.fillStyle = mask;
+          ctx.fillRect(0,0,width,height);
+        }
+      }));
+    }
+    return fadeDust.get(texture);
+  }
+
+  function tileFor(col, row) {
+    if (col === 0 && row === 0) return background;
+    const id = `${col}/${row}`;
+    if (tiles.has(id)) return tiles.get(id);
+    const tile = paintScenery(() => {
+      const next = random(hash(`distant:${id}`));
+      for (let i = 0; i < 10600; i++) {
+        const x = next() * width;
+        const y = next() * height;
+        const bright = next();
+        const radius = .32 + bright ** 5 * 1.4;
+        const rgb = palette[Math.floor(next() * palette.length)];
+        if (bright > .98) glow(x,y,radius * 4,rgb,.22);
+        ctx.fillStyle = `rgba(${rgb},${.13 + bright ** 2 * .61})`;
+        ctx.beginPath();
+        ctx.arc(x,y,radius,0,tau);
+        ctx.fill();
+      }
+    });
+    tiles.set(id, tile);
+    if (tiles.size > 14) tiles.delete(tiles.keys().next().value);
+    return tile;
+  }
+
+  function drawField(clip = {left:0,top:0,right:1,bottom:1}) {
+    const depth = .96;
+    const [left,top] = unproject(clip.left,clip.top,depth);
+    const [right,bottom] = unproject(clip.right,clip.bottom,depth);
+    for (let row = Math.floor(top); row < bottom; row++) {
+      for (let col = Math.floor(left); col < right; col++) drawLayer(tileFor(col,row),depth,col,row);
+    }
+  }
+
+  function dustFrame(seconds) {
+    const cycle = animated ? (seconds / secondsPerDustFrame) % dustFrames : 0;
+    const step = Math.floor(cycle);
+    const current = textures[step] ?? textures[0];
+    const next = textures[(step + 1) % dustFrames] ?? current;
+    const blend = (1 - Math.cos(Math.PI * (cycle - step))) / 2;
+    return {current,next,blend};
+  }
+
+  function sampleDust(scan) {
+    const sample = dustColumn(scan,(performance.now() - startedAt) / 1000);
+    let cool = 0;
+    let warm = 0;
+    const bands = 22;
+    for (let row = 0; row < bands; row++) {
+      const [localCool,localWarm] = sample((row + .5) / bands);
+      cool += localCool;
+      warm += localWarm;
+    }
+    return [unit(.035 + cool / (bands * 43),0,1),unit(.04 + warm / (bands * 36),0,1)];
+  }
+
+  function dustColumn(scan, seconds) {
+    const {current,next,blend} = dustFrame(seconds);
+    const first = dustSamples.get(current);
+    const second = dustSamples.get(next);
+    const [x,top] = unproject(scan,0,.66);
+    const [,bottom] = unproject(scan,1,.66);
+    const col = Math.floor(x * current.width);
+    return (fraction) => {
+      const y = top + fraction * (bottom - top);
+      if (x < 0 || x >= 1 || y < 0 || y >= 1) return [0,0];
+      const i = (Math.floor(y * current.height) * current.width + col) * 4;
+      const red = first[i] + blend * (second[i] - first[i]);
+      const blue = first[i + 2] + blend * (second[i + 2] - first[i + 2]);
+      return [Math.max(0,blue - red * .49 - 9),Math.max(0,red - blue * .53 - 2)];
+    };
+  }
+
+  function drawDust(seconds) {
+    const {current,next,blend} = dustFrame(seconds);
+    if (isHome()) ctx.drawImage(current,0,0,width,height);
+    else {
+      ctx.fillStyle = '#05070d';
+      ctx.fillRect(0,0,width,height);
+      drawLayer(dustForView(current),.66);
+    }
+    if (blend > 0) {
+      ctx.globalAlpha = blend;
+      if (isHome()) ctx.drawImage(next,0,0,width,height);
+      else drawLayer(dustForView(next),.66);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function updateCounts() {
+    canvas.dataset.large = target.filter(({star}) => star.size === 'large').length;
+    canvas.dataset.medium = target.filter(({star}) => star.size === 'medium').length;
+    if (isHome()) canvas.dataset.small = 12300;
+    else delete canvas.dataset.small;
+    canvas.dataset.perseusForeground = 1320;
+    canvas.dataset.timbres = JSON.stringify(Object.fromEntries(timbres.map(timbre =>
+      [timbre, target.filter(({star}) => star.timbre === timbre).length])));
+    canvas.dataset.perseusStars = target.filter(({star}) => star.id.startsWith('perseus:')).length;
+    const projected = target.map(({star}) => ({star,point:viewport.position(star)}));
+    canvas.dataset.stars = JSON.stringify(projected.map(({star,point}) => ({
+      id: star.id, size: star.size, timbre: star.timbre, point, depth: star.depth,
+    })));
+    const tracks = bodies.flatMap(({id,x,y,depth,fraction},index) => {
+      if (id === 'vela') {
+        const bounds = bodyBounds(bodies[index],images[index]);
+        const {columns,rows} = bodyLabelContours.vela;
+        const top = bounds.y - bounds.halfHeight;
+        const rowHeight = 2 * bounds.halfHeight / rows;
+        const visible = spans => spans.some(([first,last]) =>
+          last-first >= 4 && top+last*rowHeight > 0 && top+first*rowHeight < height);
+        const first = columns.findIndex(visible);
+        if (first < 0) return [];
+        const last = columns.findLastIndex(visible);
+        const leftEdge = bounds.x - bounds.halfWidth;
+        const step = 2 * bounds.halfWidth / columns.length;
+        const left = unit((leftEdge + first * step)/width,0,1);
+        const right = unit((leftEdge + (last+1) * step)/width,0,1);
+        return right-left > .015 ? [{id,left,right}] : [];
+      }
+      const [px,py] = project(x,y,depth);
+      const w = fraction * layerScale(depth);
+      const halfHeight = w * width / height * images[index].height / images[index].width * .46;
+      const left = unit(px - w * .44,0,1);
+      const right = unit(px + w * .44,0,1);
+      return py + halfHeight > 0 && py - halfHeight < 1 && right - left > .015 ? [{id,left,right}] : [];
+    });
+    const blockedNotes = new Set([...visible.values()].filter(({star,leaving}) =>
+      leaving !== undefined && foregroundPenalty(star,viewport.position(star)) > 0).map(({star}) => star.id));
+    transport.scene(projected,tracks,blockedNotes);
+  }
+
+  function refreshStars(now) {
+    const wasEmpty = !target.length;
+    const starRadius = star => (star.size === 'large' ? 45 : 25) * starScale(star) *
+      (starMagnification[star.id] ?? 1);
+    const clearance = velaClearance(bodyBounds(bodies[0],images[0]),bodyLabelContours.vela,width,height,starRadius);
+    foregroundPenalty = clearance.penalty;
+    target = viewport.select(target, held?.star, clearance, starRadius);
+    if (isHome()) {
+      visible.clear();
+      for (const {star} of target) visible.set(star.id, {star, entered: -Infinity});
+      updateCounts();
+      return;
+    }
+    const nextIds = new Set(target.map(({star}) => star.id));
+    for (const item of visible.values()) {
+      if (!nextIds.has(item.star.id) && item.leaving === undefined) {
+        const opacity = unit((now - item.entered) / starFadeTime,0,1);
+        item.leaving = now - (1 - opacity) * starFadeTime;
+      }
+    }
+    for (const {star} of target) {
+      const previous = visible.get(star.id);
+      if (!previous) visible.set(star.id, {star, entered: wasEmpty ? -Infinity : now});
+      else if (previous.leaving !== undefined) {
+        const opacity = unit(1 - (now - previous.leaving) / starFadeTime,0,1);
+        previous.entered = now - opacity * starFadeTime;
+        previous.leaving = undefined;
+      }
+    }
+    updateCounts();
+  }
+
+  function starScale(star) {
+    return Math.min(star.depth < .34 ? 2.55 : 1.77,
+      layerScale(star.depth) ** (star.depth < .34 ? .61 : .38));
+  }
+
+  function display(now) {
+    const seconds = (now - startedAt) / 1000;
+    const scan = transport.position();
+    const atBaseline = isHome() && viewport.moved.size === 0;
+    if (atBaseline && !animated) {
+      ctx.drawImage(baseline,0,0);
+      return scan !== null && drawScan(scan,now,seconds);
+    }
+    drawDust(seconds);
+    if (isHome()) {
+      ctx.drawImage(scenery,0,0);
+    } else {
+      drawField();
+      drawLayer(outskirts,.92);
+      const [,perseusBounds] = drawBodies();
+      drawPerseusForeground(perseusBounds);
+    }
+    let fading = false;
+    for (const [id, {star, entered, leaving}] of visible) {
+      if (leaving !== undefined && (reducedMotion.matches || now - leaving >= starFadeTime)) {
+        visible.delete(id);
+        continue;
+      }
+      const progress = reducedMotion.matches ? 1 : unit((now - entered) / starFadeTime,0,1);
+      const fade = leaving === undefined ? progress : 1 - (now - leaving) / starFadeTime;
+      fading ||= fade < 1;
+      const point = viewport.position(star);
+      if (point[0] < -.08 || point[0] > 1.08 || point[1] < -.08 || point[1] > 1.08) continue;
+      const shimmer = animated ? shimmerFor(star, seconds) : 0;
+      ctx.globalAlpha = fade * fade * (3 - 2 * fade);
+      paintStar({...star,point}, shimmer, starScale(star));
+    }
+    ctx.globalAlpha = 1;
+    return (scan !== null && drawScan(scan,now,seconds)) || fading;
+  }
+
+  function drawScan(scan, now, seconds) {
+    const audioTime = transport.sound.context.currentTime;
+    const starLights = [];
+    const recorded = new Map();
+    const playing = transport.running ? [...transport.active,...transport.pending.values()] : [];
+    for (const voice of playing) {
+      if (voice.at > audioTime) continue;
+      if (voice.voice) {
+        if (voice.voice.end > audioTime) recorded.set(voice.id,voice.voice);
+        continue;
+      }
+      const selected = visible.get(voice.id);
+      if (!selected || selected.leaving !== undefined || voice.end <= audioTime) continue;
+      const [x,y] = viewport.position(selected.star);
+      const rms = noteEnvelope(voice.kind,voice.duration,audioTime - voice.at,voice.strength);
+      const scale = starScale(selected.star) * (starMagnification[voice.id] ?? 1);
+      starLights.push({x:x * width,y:y * height,large:voice.large,midi:voice.midi,rms,scale,age:audioTime - voice.at});
+    }
+    const playingNames = bodies.filter(({id}) => recorded.has(id)).map(({label}) => label).join('、');
+    const caption = playingNames ? `正在播放 ${playingNames}的观测原声` : '';
+    if (recordingStatus.textContent !== caption) recordingStatus.textContent = caption;
+    const bodyLights = bodies.map(({id,...body},i) => {
+      const recording = recorded.get(id);
+      const rms = recording?.level() ?? 0;
+      return {id,bounds:bodyBounds(body,images[i]),rms,frequency:rms > .0003 ? recording.dominantFrequency() : 0};
+    });
+    const dustHere = dustColumn(scan,seconds);
+    const lit = scanLight.draw(ctx,{
+      x:scan * width,height,now,cssScale:width / Math.max(1,canvas.clientWidth),
+      stars:starLights,bodies:bodyLights,dustLevels:transport.dustLevels,
+      dustAt:y => {
+        const [cool,warm] = dustHere(y / height);
+        return [clamp(cool / 55),clamp(warm / 48)];
+      },
+    });
+    drawBodyLabels(scan * width);
+    return lit;
+  }
+
+  function tick(now) {
+    request = 0;
+    if (paintDirty || now - lastFrame >= 31) {
+      lastFrame = now;
+      if (cameraDirty) {
+        refreshStars(now);
+        status.textContent = `${camera.zoom.toFixed(2)}×`;
+        zoomOut.disabled = camera.zoom <= 1;
+        zoomIn.disabled = camera.zoom >= zoomLimit(anchorDepth(.5,.5));
+        cameraDirty = false;
+      }
+      paintDirty = display(now) && !animated;
+    }
+    if (animated || paintDirty || transport.running) request = requestAnimationFrame(tick);
+  }
+
+  function redraw(refresh = true) {
+    cameraDirty ||= refresh;
+    paintDirty = true;
+    if (!request) request = requestAnimationFrame(tick);
+  }
+
+  function anchorDepth(x,y) {
+    const [px,py] = project(perseus.x,perseus.y,perseus.depth);
+    return Math.hypot((px - x) * width,(py - y) * height) < 170 * layerScale(perseus.depth)
+      ? perseus.depth : .49;
+  }
+
+  function zoomLimit(depth) {
+    return depth === perseus.depth ? perseusZoomLimit : fieldZoomLimit;
+  }
+
+  function zoomTo(zoom, x, y, depth, world = unproject(x,y,depth)) {
+    camera.zoom = unit(zoom,1,Math.max(camera.zoom,zoomLimit(depth)));
+    const [left,top] = unproject(x,y,depth);
+    camera.x += world[0] - left;
+    camera.y += world[1] - top;
+    redraw();
+  }
+
+  function screenPoint(event) {
+    const rect = canvas.getBoundingClientRect();
+    return [(event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height];
+  }
+
+  function hitStar(x,y) {
+    let best;
+    let distance = Infinity;
+    for (const {star} of target) {
+      const [px,py] = viewport.position(star);
+      const radius = (star.size === 'large' ? 32 : 23) * starScale(star) *
+        (starMagnification[star.id] ?? 1) ** .5;
+      const delta = Math.hypot((px - x) * width,(py - y) * height);
+      if (delta <= radius && delta < distance) {
+        best = star;
+        distance = delta;
+      }
+    }
+    return best;
+  }
+
+  function measurePinch() {
+    const [one,two] = [...pressed.values()];
+    return {x: (one[0] + two[0]) / 2, y: (one[1] + two[1]) / 2,
+      distance: Math.hypot((one[0] - two[0]) * width,(one[1] - two[1]) * height)};
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || pressed.size >= 2) return;
+    const [x,y] = screenPoint(event);
+    pressed.set(event.pointerId,[x,y]);
+    canvas.setPointerCapture(event.pointerId);
+    canvas.classList.add('dragging');
+    if (pressed.size === 2) {
+      const {x,y,distance} = measurePinch();
+      const depth = anchorDepth(x,y);
+      pinch = {distance: Math.max(1,distance), depth, zoom: camera.zoom, world: unproject(x,y,depth)};
+      if (held?.star) viewport.save();
+      held = undefined;
+      return;
+    }
+    const star = hitStar(x,y);
+    const depth = star?.depth ?? anchorDepth(x,y);
+    const world = unproject(x,y,depth);
+    const starPoint = star && (viewport.moved.get(star.id)?.point ?? star.point);
+    held = {star, depth, world, offset: starPoint && [starPoint[0] - world[0],starPoint[1] - world[1]]};
+  });
+
+  canvas.addEventListener('pointermove', event => {
+    if (!pressed.has(event.pointerId)) return;
+    const [x,y] = screenPoint(event);
+    pressed.set(event.pointerId,[x,y]);
+    if (pinch) {
+      const current = measurePinch();
+      zoomTo(pinch.zoom * current.distance / pinch.distance,current.x,current.y,pinch.depth,pinch.world);
+      return;
+    }
+    if (!held) return;
+    if (held.star) {
+      const point = unproject(unit(x,.018,.982),unit(y,.018,.982),held.depth);
+      const next = project(point[0] + held.offset[0],point[1] + held.offset[1],held.depth);
+      const candidate = next.map(value => unit(value,.012,.988));
+      const [oldX,oldY] = viewport.position(held.star);
+      // Allow the star to slide along the silhouette, keeping its last valid position.
+      const allowed = [candidate,[candidate[0],oldY],[oldX,candidate[1]]]
+        .find(point => !blockedByVela(held.star,point));
+      if (!allowed) return;
+      viewport.move(held.star,unproject(...allowed,held.depth));
+      updateCounts();
+      redraw(false);
+      return;
+    }
+    const [left,top] = unproject(x,y,held.depth);
+    camera.x += held.world[0] - left;
+    camera.y += held.world[1] - top;
+    redraw();
+  });
+
+  canvas.addEventListener('lostpointercapture', event => {
+    pressed.delete(event.pointerId);
+    pinch = undefined;
+    if (held?.star) viewport.save();
+    held = undefined;
+    if (pressed.size) {
+      const [[x,y]] = pressed.values();
+      const depth = anchorDepth(x,y);
+      held = {depth, world: unproject(x,y,depth)};
+    } else {
+      canvas.classList.remove('dragging');
+    }
+  });
+
+  canvas.addEventListener('wheel', event => {
+    event.preventDefault();
+    if (safariPinch) return;
+    const [x,y] = screenPoint(event);
+    const unitScale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1;
+    const amount = unit(event.deltaY * unitScale,-500,500);
+    zoomTo(camera.zoom * Math.exp(-amount * (event.ctrlKey ? .009 : .0025)),x,y,anchorDepth(x,y));
+  }, {passive:false});
+
+  canvas.addEventListener('gesturestart', event => {
+    event.preventDefault();
+    const [x,y] = Number.isFinite(event.clientX) ? screenPoint(event) : [.5,.5];
+    const depth = anchorDepth(x,y);
+    safariPinch = {x,y,depth,zoom:camera.zoom,world:unproject(x,y,depth)};
+  }, {passive:false});
+  canvas.addEventListener('gesturechange', event => {
+    event.preventDefault();
+    if (!safariPinch || !Number.isFinite(event.scale)) return;
+    const {x,y,depth,zoom,world} = safariPinch;
+    zoomTo(zoom * event.scale,x,y,depth,world);
+  }, {passive:false});
+  canvas.addEventListener('gestureend', () => { safariPinch = undefined; });
+
+  function resetView() {
+    Object.assign(camera, {x:.5,y:.5,zoom:1});
+    redraw();
+  }
+  function centerZoom(factor) {
+    zoomTo(camera.zoom * factor,.5,.5,anchorDepth(.5,.5));
+  }
+  zoomIn.onclick = () => centerZoom(1.35);
+  zoomOut.onclick = () => centerZoom(1 / 1.35);
+  home.onclick = resetView;
+  canvas.addEventListener('keydown', event => {
+    const dir = {ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0]}[event.key];
+    if (!dir && !['+','=','-','Home'].includes(event.key)) return;
+    event.preventDefault();
+    if (dir) {
+      camera.x += dir[0] * .075 / layerScale(.49);
+      camera.y += dir[1] * .075 / layerScale(.49);
+      redraw();
+    } else if (event.key === 'Home') resetView();
+    else centerZoom(event.key === '-' ? 1 / 1.35 : 1.35);
+  });
+
+  function fillDustTextures() {
+    if (textures.length >= dustFrames) {
+      play.disabled = false;
+      return;
+    }
+    textures.push(dustTexture(textures.length * tau / dustFrames));
+    window.setTimeout(fillDustTextures, 150);
+  }
+
+  function setMotion(enabled) {
+    animated = enabled;
+    canvas.dataset.motion = enabled ? 'animated' : 'static';
+    motionButton.textContent = enabled ? '暂停动效' : '播放动效';
+    if (enabled) startedAt = performance.now();
+    redraw(false);
+  }
+
+  home.disabled = motionButton.disabled = false;
+  transport.setObservations(observationsSound.checked);
+  dustSound.disabled = observationsSound.disabled = false;
+  play.onclick = () => transport.running ? transport.pause() : transport.play();
+  dustSound.onchange = () => transport.setDust(dustSound.checked);
+  observationsSound.onchange = () => transport.setObservations(observationsSound.checked);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) transport.pause();
+  });
+  motionButton.onclick = () => setMotion(!animated);
+  reducedMotion.addEventListener('change', event => setMotion(!event.matches));
+  // Same renderer and camera, with explicit render regions for the telescope.
+  // Exploration renders the sky pass only; the original scan/audio entry stays idle.
+  let sceneStart = 0;
+  try {
+    sceneStart = window.top.performance.timeOrigin - performance.timeOrigin;
+  } catch {
+    // A cross-origin host cannot share its clock with the embedded scene.
+  }
+  let selectedAt = -Infinity;
+  let previousPose;
+  const referenceDepth = .49;
+
+  function setPose(pose) {
+    camera.x = pose.x / width;
+    camera.y = pose.y / height;
+    camera.zoom = pose.zoom ** (1 / (1 - referenceDepth * .51));
+    const now = performance.now();
+    const changed = !previousPose ||
+      pose.x !== previousPose.x || pose.y !== previousPose.y || pose.zoom !== previousPose.zoom;
+    if (changed && now - selectedAt > 55) {
+      refreshStars(now);
+      selectedAt = now;
+      previousPose = {...pose};
+    }
+  }
+
+  const explorationBodies = [...bodies.map((body,i) => [body,images[i]]), [gen,genImage]];
+  window.telescopeScene = {
+    makeRadar(radius) {
+      const light = new ScanLight(radius,Math.min(44,radius*.06));
+      return (context,{x,y,angle,bounds,seconds,rms,frequency}) => {
+        const dx = Math.cos(angle);
+        const dy = Math.sin(angle);
+        context.save();
+        context.translate(x,y);
+        context.rotate(angle - Math.PI / 2);
+        // Keep the original strip, core and halo. Only map its samples onto the ray.
+        light.draw(context,{
+          x:0,height:radius,now:seconds*1000,
+          stars:[],bodies:[{id:'perseus',bounds,rms,frequency}],dustLevels:[0,0],
+          sampleBody:(id,body,_x,distance) =>
+            bodyCoverage(id,body,x + dx * distance,y + dy * distance),
+        });
+        context.restore();
+      };
+    },
+    projectBodies(pose) {
+      // These contours match the same displayed assets and projection as the sky pass.
+      camera.x = pose.x / width;
+      camera.y = pose.y / height;
+      camera.zoom = pose.zoom ** (1 / (1 - referenceDepth * .51));
+      return explorationBodies.map(([body,image]) => ({
+        id:body.id, depth:body.depth, contour:bodyLabelContours[body.id],
+        bounds:bodyBounds(body,image),
+      }));
+    },
+    width, height,
+    maxZoom(pose, worldX, worldY) {
+      setPose(pose);
+      const screenX = .5 + (worldX - pose.x) * pose.zoom / width;
+      const screenY = .5 + (worldY - pose.y) * pose.zoom / height;
+      return zoomLimit(anchorDepth(screenX,screenY)) ** (1 - referenceDepth * .51);
+    },
+    render(surface, pose, region, shimmer) {
+      setPose(pose);
+      const left = width / 2 + (region.x - pose.x) * pose.zoom;
+      const top = height / 2 + (region.y - pose.y) * pose.zoom;
+      const spanX = region.width * pose.zoom;
+      const spanY = region.height * pose.zoom;
+      const output = surface.getContext('2d');
+      const scaleX = surface.width / spanX;
+      const scaleY = surface.height / spanY;
+      const now = performance.now();
+      const focused = pose.focus ? bodyBounds(bodies[1],images[1]) : null;
+      const seconds = shimmer && !reducedMotion.matches ? (now - sceneStart) / 1000 : 0;
+      const previous = ctx;
+      output.save();
+      ctx = output;
+      try {
+        ctx.setTransform(scaleX,0,0,scaleY,-left * scaleX,-top * scaleY);
+        ctx.fillStyle = '#05070d';
+        ctx.fillRect(left,top,spanX,spanY);
+        drawDust(0);
+        drawField({left:left/width,top:top/height,right:(left+spanX)/width,bottom:(top+spanY)/height});
+        drawLayer(outskirts,.92);
+        const [,perseusBounds] = drawBodies();
+        drawPerseusForeground(perseusBounds,pose.focus);
+        for (const {star,entered,leaving} of visible.values()) {
+          if (!shimmer && leaving !== undefined) continue;
+          if (leaving !== undefined && now - leaving >= starFadeTime) continue;
+          const point = viewport.position(star);
+          const x = point[0] * width;
+          const y = point[1] * height;
+          if (x < left - 140 || x > left + spanX + 140 || y < top - 140 || y > top + spanY + 140) continue;
+          const fade = !shimmer || reducedMotion.matches ? 1 :
+            (leaving === undefined ? unit((now-entered)/starFadeTime,0,1) : 1-unit((now-leaving)/starFadeTime,0,1));
+          const coversTarget = focused && star.depth < bodies[1].depth ? Math.max(
+            bodyCoverage("perseus",focused,x,y),
+            bodyCoverage("perseus",focused,x-18,y),
+            bodyCoverage("perseus",focused,x+18,y),
+            bodyCoverage("perseus",focused,x,y-18),
+            bodyCoverage("perseus",focused,x,y+18)
+          ) : 0;
+          const clearance = 1 - (pose.focus || 0) * unit(coversTarget * 5,0,1);
+          ctx.globalAlpha = fade * fade * (3 - 2 * fade) * clearance;
+          paintStar({...star,point}, seconds ? shimmerFor(star,seconds) : 0, starScale(star));
+        }
+      } finally {
+        output.restore();
+        ctx = previous;
+      }
+    },
+  };
+
+}
+
+render().catch(error => {
+  document.querySelector('#status').textContent = '天体素材加载失败';
+  console.error(error);
+});
+</script>
+</html>

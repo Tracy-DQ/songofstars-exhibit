@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>星空音乐 · 船帆座脉冲星深度考察</title>
+  <link rel="stylesheet" href="../../telescope/telescope.css?v=single-rim">
+  <link rel="stylesheet" href="study.css">
+  <link rel="stylesheet" href="interaction.css">
+  <script defer src="../../telescope/star-map.js"></script>
+  <script defer src="study.js?v=p1-fast-20261211"></script>
+<link rel="stylesheet" href="../../telescope/review.css?v=p1-fast-20261211"><script defer src="../../telescope/review.js?v=credits-trimmed-20261211"></script>
+  <script defer src="../../telescope/study-link.js?v=study-exit-3"></script>
+</head>
+<body>
+  <div class="instrument-readout">视野倍率 1.00×</div>
+  <main class="telescope" aria-label="船帆座脉冲星深度考察">
+    <canvas class="peripheral-sky" aria-hidden="true"></canvas>
+    <section class="layout study" aria-label="星空取景器">
+      <div class="map" aria-label="星空地图与取景范围">
+        <h1>星空地图</h1>
+        <canvas class="map-sky" role="img" aria-label="星空全景与船帆座取景范围"></canvas>
+      </div>
+      <canvas class="view" role="img" aria-label="主取景框内的船帆座脉冲星"></canvas>
+      <canvas class="scan-surface" aria-hidden="true"></canvas>
+      <div class="discovery sample-entry">
+        <div>前方出现船帆座脉冲星（PSR B0833-45）</div>
+        <button class="enter-study" type="button" disabled>按 <kbd class="space">空格</kbd> 进入深度考察</button>
+      </div>
+      <div class="discovery study-message" hidden>
+        <div class="loading-line" aria-hidden="true"></div>
+        <span class="loading-status" role="status"></span>
+      </div>
+      <div class="playback" aria-label="船帆座脉冲星声音化播放" hidden>
+        <button class="play-toggle" type="button" aria-label="播放" disabled><span class="play-icon" aria-hidden="true"></span></button>
+        <input class="seek" type="range" min="0" max="30" step=".001" value="0" aria-label="播放进度" disabled>
+      </div>
+      <p class="audio-unavailable" role="status" hidden>声音暂时无法载入</p>
+      <ul class="controls" aria-label="返回提示" hidden>
+        <li><button class="exit-study" type="button"><kbd class="esc">Esc</kbd><span>返回</span></button></li>
+      </ul>
+      <article class="knowledge" aria-labelledby="body-name" hidden>
+        <canvas class="card-surface" aria-hidden="true"></canvas>
+        <div class="card-sections">
+          <header class="card-identity">
+            <h2 id="body-name">船帆座脉冲星</h2>
+            <p>Vela Pulsar<br>PSR B0833-45</p>
+            <p class="distance">距离　约 1,000 光年</p>
+          </header>
+          <section aria-labelledby="summary-heading">
+            <h3 id="summary-heading">简介</h3><p>船帆座脉冲星是一万多年前一次超新星爆发留下的中子星，直径约 20 公里，每秒自转约 11 圈。</p><p>钱德拉 X 射线天文台（Chandra X-ray Observatory）的观测揭示了它周围的环状结构和沿自转轴方向延伸的粒子喷流，让我们得以观察这颗致密恒星如何向周围释放能量。</p></section>
+          <section aria-labelledby="sound-heading">
+            <h3 id="sound-heading">声音化与交互</h3><p>参数映射声音化（Parameter-mapping Sonification）：</p><p>本案例采用参数映射声音化，将 X 射线与可见光图像中的信息映射成声音：越亮的区域声音越大，离画面中心越远的位置音高越高。X 射线内区使用带有每秒约 11 次起伏的低沉合成音，呼应脉冲星的自转频率；外区与喷流使用风声般的音色，可见光中的恒星则对应拨弦般的音符。</p></section>
+          <footer class="references" aria-labelledby="references-heading">
+            <h3 id="references-heading">References &amp; Credits</h3>
+            <ul>
+              <li>天体资料：Chandra X-ray Observatory（2013），Vela Pulsar Jet: New Chandra Movie Features Neutron Star Action。</li>
+              <li>声音化原理与音频：Chandra X-ray Observatory，Vela Pulsar Sonification。</li>
+              <li>Image Credit: X-ray: NASA/CXC/SAO; Optical: NASA/ESA/STScI; Image processing: NASA/CXC/SAO/J. Schmidt, K. Arcand</li>
+              <li>Sonification Credit: NASA/CXC/SAO/K.Arcand, SYSTEM Sounds (M. Russo, A. Santaguida)</li>
+            </ul>
+          </footer>
+        </div>
+      </article>
+      <p class="load-status" role="status">正在载入星空</p>
+    </section>
+  </main>
+  <iframe class="scene-source" title="星空渲染源" aria-hidden="true" tabindex="-1"
+    inert src="scene.html"></iframe>
+</body>
+</html>

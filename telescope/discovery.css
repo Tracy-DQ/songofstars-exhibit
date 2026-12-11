@@ -1,0 +1,45 @@
+.discovery {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.discovery-line {
+  position: relative;
+  min-height: 1.55em;
+  padding-inline-end: 4px;
+}
+
+.discovery-key {
+  margin-inline: 3px;
+  vertical-align: middle;
+}
+
+.discovery-caret::after {
+  content: "";
+  position: absolute;
+  top: .22em;
+  right: 0;
+  width: 1px;
+  height: 1em;
+  background: currentColor;
+  animation: discovery-blink 760ms step-end infinite;
+}
+
+@keyframes discovery-blink {
+  50% { opacity: 0; }
+}
+
+.discovery-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discovery-caret::after { animation: none; }
+}

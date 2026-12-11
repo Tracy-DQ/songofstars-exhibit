@@ -1,0 +1,12 @@
+.study .field-help { grid-area: 2 / 3; justify-self: end; }
+.sample-entry kbd { margin-inline: 3px; }
+.view[data-editable] { touch-action: none; }
+.view[data-hover] { cursor: grab; }
+.view[data-dragging] { cursor: grabbing; }
+.playback:not([hidden]) {
+  animation: none;
+  clip-path: inset(0 calc(100% - var(--reveal, 0%)) 0 0);
+}
+@media (max-width: 1000px), (max-height: 570px), (max-aspect-ratio: 7/4) {
+  .study .field-help { grid-area: 3 / 2; }
+}

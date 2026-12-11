@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>星空音乐 · 交互星空</title>
+  <link rel="stylesheet" href="./telescope/telescope.css?v=single-rim">
+  <link rel="stylesheet" href="./telescope/discovery.css">
+  <link rel="stylesheet" href="./telescope/journey.css">
+  <script defer src="./telescope/discovery.js?v=target-labels"></script>
+  <script defer src="./telescope/star-map.js"></script>
+  <script defer src="./telescope/view-reticle.js"></script>
+  <script defer src="./telescope/telescope.js?v=shared-reticle"></script>
+<link rel="stylesheet" href="./telescope/review.css?v=p1-fast-20261211"><script defer src="./telescope/review.js?v=credits-trimmed-20261211"></script></head>
+<body>
+  <div class="instrument-readout">视野倍率 1.00×</div><main class="telescope" aria-label="自由探索">
+    <canvas class="peripheral-sky" aria-hidden="true"></canvas>
+    <section class="layout" aria-label="星空取景器">
+      <div class="map" aria-label="星空地图与取景范围">
+        <h1>星空地图</h1>
+        <canvas class="map-sky" role="img" aria-label="星空全景与当前取景范围"></canvas>
+      </div>
+      <canvas class="view" tabindex="0" role="img" aria-label="主取景框，显示星空地图选区"></canvas>
+      <div class="discovery" aria-hidden="true"></div>
+      <p class="discovery-status" role="status" aria-atomic="true"></p>
+      <ul class="controls" aria-label="操作提示">
+        <li><span class="keys" aria-label="方向键">
+          <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>
+        </span><span>移动</span></li>
+        <li><span class="keys" aria-label="滚轮或触控板">
+          <kbd aria-label="滚轮"><span class="mouse" aria-hidden="true"></span></kbd>
+          <kbd aria-label="触控板"><span class="touchpad" aria-hidden="true"></span></kbd>
+        </span><span>缩放</span></li>
+        <li><button class="confirm-study" type="button" disabled><kbd class="space">空格</kbd><span>确认</span></button></li>
+      </ul>
+      <p class="load-status" role="status">正在载入星空</p>
+    </section>
+  </main>
+  <button class="journey-escape" type="button" aria-label="Esc 回到初始视角">
+    <kbd>Esc</kbd><span>回到初始视角</span>
+  </button>
+  <p class="journey-status load-status" role="status" hidden></p>
+  <iframe class="scene-source" title="星空渲染源" aria-hidden="true" tabindex="-1"
+    inert src="./study/field/scene.html"></iframe>
+</body>
+</html>

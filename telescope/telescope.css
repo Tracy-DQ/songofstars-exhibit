@@ -1,0 +1,197 @@
+@font-face {
+  font-family: "Fusion Pixel";
+  src: url("fusion-pixel.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  color: #aab5c5;
+  background: #15120f;
+  font: 12px/1.5 "Fusion Pixel", monospace;
+  --frame-ink: #d5dce7;
+}
+
+body { margin: 0; }
+
+.telescope {
+  position: relative;
+  height: 100svh;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #333a45;
+}
+
+.peripheral-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.layout {
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 290fr) minmax(0, 780fr) minmax(0, 290fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  column-gap: 14px;
+  padding: 24px 25px;
+}
+
+.map {
+  grid-area: 1 / 1;
+  align-self: start;
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 290 / 216;
+}
+
+.map h1 {
+  position: absolute;
+  z-index: 1;
+  top: 7px;
+  left: 8px;
+  margin: 0;
+  color: #b7c1d0;
+  text-shadow: 0 1px 2px #03050b;
+  font: 14px/19px "Fusion Pixel", monospace;
+}
+
+.map-sky {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.view {
+  grid-area: 1 / 2 / 3;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 320px;
+  contain: size;
+}
+
+.discovery {
+  grid-area: 1 / 3;
+  justify-self: end;
+  align-self: start;
+  text-align: right;
+  line-height: 1.55;
+}
+
+.controls {
+  grid-area: 2 / 3;
+  justify-self: end;
+  align-self: end;
+  display: grid;
+  gap: 7px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.controls li, .keys {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.keys { gap: 3px; }
+
+kbd, .keycap {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  color: #12161c;
+  background: var(--frame-ink);
+  font: 12px/1 "Fusion Pixel", monospace;
+  clip-path: polygon(1px 0, calc(100% - 1px) 0, calc(100% - 1px) 1px, 100% 1px,
+    100% calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 100%,
+    1px 100%, 1px calc(100% - 1px), 0 calc(100% - 1px), 0 1px, 1px 1px);
+}
+
+kbd.space { width: 32px; }
+
+.mouse, .touchpad {
+  box-sizing: border-box;
+  position: relative;
+  height: 13px;
+  border: 1px solid currentColor;
+}
+
+.mouse { width: 9px; border-radius: 4px; }
+.touchpad { width: 13px; border-radius: 2px; }
+
+.mouse::before, .touchpad::before, .touchpad::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  background: currentColor;
+}
+
+.mouse::before { top: 2px; height: 3px; }
+.touchpad::before { bottom: 3px; left: 0; width: 100%; height: 1px; }
+.touchpad::after { bottom: 0; height: 3px; }
+
+.scene-source {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  pointer-events: none;
+}
+
+.load-status {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+
+@media (max-width: 760px), (max-height: 420px), (max-aspect-ratio: 7/4) {
+  .telescope { height: auto; min-height: 100svh; }
+
+  .layout {
+    height: auto;
+    min-height: calc(100svh - 2px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    align-content: start;
+    gap: 14px;
+    padding: 14px;
+  }
+
+  .map { width: min(100%, 224px); box-sizing: border-box; }
+  .discovery { grid-area: 1 / 2; }
+  .view {
+    grid-area: 2 / 1 / 3 / 3;
+    justify-self: center;
+    width: min(100%, max(320px, calc((100svh - 310px) * 1.12)));
+    min-height: 0;
+    height: auto;
+    aspect-ratio: 780 / 696;
+  }
+  .controls { grid-area: 3 / 2; }
+}
+
+/* Observation study: separate navigation from imaging. */
+:root{background:#080d12;color:#a7bac4;}
+.peripheral-sky{opacity:.25;filter:saturate(.5);}
+.instrument-readout{position:fixed;top:22px;left:50%;transform:translateX(-50%);z-index:5;font:12px/1.5 monospace;letter-spacing:1px;color:#94b5bd;pointer-events:none;}
+.map h1{font-size:12px;letter-spacing:2px;}
+
+.layout > .view { outline: none; }
+.instrument-readout{top:6px;font-size:11px;letter-spacing:.5px;}
+.map{background:#080f16;}

@@ -1,0 +1,25 @@
+.frequency-track {
+  cursor: default;
+  pointer-events: none;
+}
+
+.view[data-interactive] { touch-action: none; }
+
+.playback.frequency:not([hidden]) {
+  animation: none;
+}
+
+.seek.frequency-track {
+  display: grid;
+  grid-template-columns: repeat(var(--segments), minmax(0, 1fr));
+  gap: 3px;
+  background: none;
+}
+
+.frequency-track > span { visibility: hidden; background: #626c7a; }
+.frequency-track > span[data-revealed] { visibility: visible; }
+.frequency-track > span[data-lit] { background: #b3c0d0; }
+
+@media (max-width: 480px) {
+  .seek.frequency-track { gap: 1px; }
+}

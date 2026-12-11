@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>星空音乐 · 英仙座星系团中心黑洞深度考察</title>
+  <link rel="stylesheet" href="../../telescope/telescope.css?v=single-rim">
+  <link rel="stylesheet" href="../vela/study.css">
+  <link rel="stylesheet" href="../vela/interaction.css">
+  <script defer src="../../telescope/star-map.js"></script>
+  <script defer src="../../telescope/view-reticle.js"></script>
+  <script defer src="study.js?v=perseus-scan"></script>
+<link rel="stylesheet" href="../../telescope/review.css?v=p1-fast-20261211"><script defer src="../../telescope/review.js?v=credits-trimmed-20261211"></script>
+  <script defer src="../../telescope/study-link.js?v=study-exit-3"></script>
+</head>
+<body>
+  <div class="instrument-readout">视野倍率 1.00×</div>
+  <main class="telescope" aria-label="英仙座星系团中心黑洞深度考察">
+    <canvas class="peripheral-sky" aria-hidden="true"></canvas>
+    <section class="layout study" aria-label="星空取景器">
+      <div class="map" aria-label="星空地图与取景范围">
+        <h1>星空地图</h1>
+        <canvas class="map-sky" role="img" aria-label="星空全景与英仙座取景范围"></canvas>
+      </div>
+      <canvas class="view" role="img" aria-label="主取景框内的英仙座星系团中心黑洞"></canvas>
+      <canvas class="scan-surface" aria-hidden="true"></canvas>
+      <div class="discovery sample-entry">
+        <div>前方出现英仙座星系团中心星系（NGC 1275）</div>
+        <button class="enter-study" type="button" disabled>按 <kbd class="space">空格</kbd> 进入深度考察</button>
+      </div>
+      <div class="discovery study-message" hidden>
+        <div class="loading-line" aria-hidden="true"></div>
+        <span class="loading-status" role="status"></span>
+      </div>
+      <div class="playback" aria-label="英仙座星系团中心黑洞声音化播放" hidden>
+        <button class="play-toggle" type="button" aria-label="播放" disabled><span class="play-icon" aria-hidden="true"></span></button>
+        <input class="seek" type="range" min="0" max="30" step=".001" value="0" aria-label="播放进度" disabled>
+      </div>
+      <p class="audio-unavailable" role="status" hidden>声音暂时无法载入</p>
+      <ul class="controls" aria-label="返回提示" hidden>
+        <li><button class="exit-study" type="button"><kbd class="esc">Esc</kbd><span>返回</span></button></li>
+      </ul>
+      <article class="knowledge" aria-labelledby="body-name" hidden>
+        <canvas class="card-surface" aria-hidden="true"></canvas>
+        <div class="card-sections">
+          <header class="card-identity">
+            <h2 id="body-name">英仙座星系团中心星系</h2>
+            <p>Perseus Cluster<br>NGC 1275</p>
+            <p class="distance">距离　约 2.4 亿光年</p>
+          </header>
+          <section aria-labelledby="summary-heading">
+            <h3 id="summary-heading">简介</h3><p>英仙座星系团的星系之间充满炽热气体，其中心星系 NGC 1275 内有一颗超大质量黑洞。2003 年，天文学家利用钱德拉 X 射线天文台（Chandra X-ray Observatory）的观测数据在周围气体中发现了与黑洞活动相关的波纹。这些波纹被解释为在气体中传播的压力波，频率远低于人耳能够听到的范围。</p></section>
+          <section aria-labelledby="sound-heading">
+            <h3 id="sound-heading">声音化与交互</h3><p>压力波声音化（Pressure-wave Sonification）:</p><p>本案例以观测数据中辨认出的压力波为基础。制作团队沿图像中从中心向外的不同方向提取波动信号，将频率提高 57 和 58 个八度，再重新合成为人耳可听的声音。这版声音化于 2022 年 5 月发布，并非由太空中的麦克风直接录制。</p></section>
+          <footer class="references" aria-labelledby="references-heading">
+            <h3 id="references-heading">References &amp; Credits</h3>
+            <ul>
+              <li>天体与压力波发现：Chandra X-ray Observatory（2003），Chandra “Hears” a Supermassive Black Hole in Perseus。</li>
+              <li>中心星系与波纹研究：Fabian, A. C., et al.（2003），A deep Chandra observation of the Perseus cluster: shocks and ripples，MNRAS，344，L43–L47。</li>
+              <li>声音化原理与音频：Chandra X-ray Observatory（2022），New NASA Black Hole Sonifications with a Remix。</li>
+              <li>Image Credit: NASA/CXC/Univ. of Cambridge/C. Reynolds et al.</li>
+              <li>Sonification Credit: NASA/CXC/SAO/K.Arcand, SYSTEM Sounds (M. Russo, A. Santaguida)</li>
+            </ul>
+          </footer>
+        </div>
+      </article>
+      <p class="load-status" role="status">正在载入星空</p>
+    </section>
+  </main>
+  <iframe class="scene-source" title="星空渲染源" aria-hidden="true" tabindex="-1"
+    inert src="scene.html"></iframe>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>星空音乐 · 未知星群深度考察</title>
+  <link rel="stylesheet" href="../../telescope/telescope.css?v=single-rim">
+  <link rel="stylesheet" href="../vela/study.css">
+  <link rel="stylesheet" href="../vela/interaction.css">
+  <link rel="stylesheet" href="field.css">
+  <script defer src="../../telescope/star-map.js"></script>
+  <script defer src="study.js?v=target-labels"></script>
+<link rel="stylesheet" href="../../telescope/review.css?v=p1-fast-20261211"><script defer src="../../telescope/review.js?v=credits-trimmed-20261211"></script>
+  <script defer src="../../telescope/study-link.js?v=study-exit-3"></script>
+</head>
+<body>
+  <div class="instrument-readout">视野倍率 1.00×</div>
+  <main class="telescope" aria-label="未知星群深度考察">
+    <canvas class="peripheral-sky" aria-hidden="true"></canvas>
+    <section class="layout study" aria-label="星空取景器">
+      <div class="map" aria-label="星空地图与取景范围">
+        <h1>星空地图</h1>
+        <canvas class="map-sky" role="img" aria-label="星空全景与当前取景范围"></canvas>
+      </div>
+      <canvas class="view" role="img" aria-label="主取景框内的未知星群"></canvas>
+      <canvas class="scan-surface" aria-hidden="true"></canvas>
+      <div class="discovery sample-entry">
+        <div class="field-status">您已进入可交互星空</div>
+        <button class="enter-study" type="button" disabled>按下<kbd class="space">空格</kbd>可探索该区域声音</button>
+      </div>
+      <div class="discovery study-message" hidden>
+        <div class="loading-line" aria-hidden="true"></div>
+        <span class="loading-status" role="status"></span>
+      </div>
+      <div class="playback" aria-label="未知星群声音化播放" hidden>
+        <button class="play-toggle" type="button" aria-label="播放" disabled><span class="play-icon" aria-hidden="true"></span></button>
+        <input class="seek" type="range" min="0" max="12" step=".001" value="0" aria-label="播放进度" disabled>
+      </div>
+      <p class="audio-unavailable" role="status" hidden>声音暂时无法开启，请重试</p>
+      <ul class="controls field-help" aria-label="自由探索操作">
+        <li><span class="keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></span><span>移动</span></li>
+        <li><span class="keys"><span class="mouse"></span><span class="touchpad"></span></span><span>缩放</span></li>
+      </ul>
+      <ul class="controls field-exit" aria-label="返回提示" hidden>
+        <li><button class="exit-study" type="button"><kbd class="esc">Esc</kbd><span>返回</span></button></li>
+      </ul>
+      <article class="knowledge" aria-labelledby="body-name" hidden>
+        <canvas class="card-surface" aria-hidden="true"></canvas>
+        <div class="card-sections">
+          <header class="card-identity">
+            <h2 id="body-name">未知星群</h2>
+            <p class="distance">距离　/</p>
+          </header>
+          <section class="card-copy card-copy--keep-heading-space">
+            <p>你已进入未知星群！</p><p>这是由 Song of Stars 团队设计的虚构交互星群，用于体验参数映射声音化（Parameter-mapping Sonification）的基本原理。程序将星体的位置等属性，按设定规则转换为声音参数：左右移动改变发声时机，上下移动改变音高。</p></section>
+          <section class="card-copy card-copy--keep-heading-space card-copy--keep-following-space">
+            <p>请拖动星辰，创作自己的宇宙音乐。</p></section>
+          <footer class="references" aria-labelledby="references-heading">
+            <h3 id="references-heading">References &amp; Credits</h3>
+            <ul>
+              <li>原理参考：Chandra X-ray Observatory，Vela Pulsar Sonification。</li>
+              <li>视觉创作、交互设计与实现：Song of Stars。</li>
+            </ul>
+          </footer>
+        </div>
+      </article>
+      <p class="load-status" role="status">正在载入星空</p>
+    </section>
+  </main>
+  <iframe class="scene-source" title="星空渲染源" aria-hidden="true" tabindex="-1"
+    inert data-src="scene.html"></iframe>
+</body>
+</html>

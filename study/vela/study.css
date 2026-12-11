@@ -1,0 +1,113 @@
+.knowledge {
+  grid-area: 1 / 3 / 3;
+  min-width: 0;
+  position: relative;
+  color: #a7b2c2;
+}
+
+.card-surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.card-sections {
+  --heading-gap: 5px;
+  --paragraph-gap: 6px;
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto repeat(2, minmax(max-content, 1fr)) auto;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  line-height: 1.4;
+}
+
+.card-sections h2, .card-sections h3 {
+  color: #b7c1d0;
+  font: 14px/1.35 "Fusion Pixel", monospace;
+  margin: 0 0 var(--heading-gap);
+}
+
+.card-sections p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.card-sections p + p { margin-top: var(--paragraph-gap); }
+
+.references { line-height: 1.15; }
+
+.study .controls {
+  grid-area: 2 / 1;
+  justify-self: start;
+}
+
+kbd.esc { width: 28px; }
+
+.playback {
+  grid-area: 1 / 2 / 3;
+  position: relative;
+  justify-self: center;
+  align-self: end;
+  width: 63%;
+  margin-bottom: 30px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.pause-icon {
+  width: 4px;
+  height: 8px;
+  box-sizing: border-box;
+  flex: none;
+  border-inline: 1px solid #d5dce7;
+}
+
+.playback progress {
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  border: 0;
+  background: #626c7a;
+}
+
+.playback progress::-webkit-progress-bar { background: #626c7a; }
+.playback progress::-webkit-progress-value { background: #b3c0d0; }
+.playback progress::-moz-progress-bar { background: #b3c0d0; }
+
+@media (max-width: 1000px), (max-height: 570px), (max-aspect-ratio: 7/4) {
+  .telescope { height: auto; min-height: 100svh; }
+  .study {
+    height: auto;
+    min-height: calc(100svh - 2px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    align-content: start;
+    gap: 14px;
+    padding: 14px;
+  }
+
+  .study .map { width: min(100%, 224px); }
+  .study .view {
+    grid-area: 2 / 1 / 3 / 3;
+    width: min(100%, max(320px, calc((100svh - 310px) * 1.12)));
+    height: auto;
+    min-height: 0;
+    justify-self: center;
+    aspect-ratio: 780 / 696;
+  }
+
+  .playback {
+    grid-area: 2 / 1 / 3 / 3;
+    width: min(63%, max(202px, calc((100svh - 310px) * .7056)));
+    margin-bottom: 18px;
+  }
+
+  .study .controls { grid-area: 3 / 1; }
+  .knowledge { grid-area: 4 / 1 / 5 / 3; }
+  .card-sections { grid-template-rows: repeat(4,auto); height: auto; gap: 16px; }
+}
